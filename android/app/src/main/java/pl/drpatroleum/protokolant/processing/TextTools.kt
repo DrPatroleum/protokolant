@@ -21,7 +21,7 @@ object TextTools {
         val out = ArrayList<Segment>()
         var repeat = 0
         for (s in segments) {
-            val t = s.text.trim()
+            val t = collapseRepeats(s.text.trim())
             if (isJunk(t)) continue
             val prev = out.lastOrNull()
             if (prev != null && normalize(prev.text) == normalize(t)) {
@@ -33,6 +33,18 @@ object TextTools {
             out += s.copy(text = t)
         }
         return out
+    }
+
+    /** Zapętlenie wewnątrz jednego segmentu: to samo zdanie kilka razy z rzędu zostaje raz. */
+    fun collapseRepeats(text: String): String {
+        val sentences = splitSentences(text)
+        if (sentences.size < 2) return text
+        val out = ArrayList<String>()
+        for (sentence in sentences) {
+            if (out.isNotEmpty() && normalize(out.last()) == normalize(sentence)) continue
+            out += sentence
+        }
+        return out.joinToString(" ")
     }
 
     private fun normalize(s: String) = s.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()

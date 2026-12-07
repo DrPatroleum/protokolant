@@ -125,4 +125,44 @@ class TextLogicTest {
         assertEquals("1 h 5 min", TextTools.formatDuration(3_900_000))
         assertEquals("45 s", TextTools.formatDuration(45_000))
     }
+
+    @Test
+    fun czysciOdpowiedzZPierwszegoTestu() {
+        // Fragmenty prawdziwej odpowiedzi modelu z pierwszego nagrania (pogrubienia, komentarze w zadaniach).
+        val raw = """
+## UJĘCIA
+- **Osoba 1**: Można zadzwonić do niani.
+
+### USTALENIA
+- **Zatrudnienie niani**: Ustalono, że należy skontaktować się z nianią.
+
+### ZADANIA
+- **Kto: Osoba 2** | **Co: Zadzwonić do niani** | **Do kiedy: Nie podano**
+- W transkrypcji występują powtórzenia i przejęzyczenia, które zostały zachowane zgodnie z instrukcją.
+- Słowa-wypełniacze ("yyy", "eee") zostały usunięte.
+""".trimIndent()
+        val p = NoteBuilder.parsePart(raw)
+        assertEquals(listOf("Kto: Osoba 2 | Co: Zadzwonić do niani | Do kiedy: Nie podano"), p.tasks)
+        assertEquals(listOf("Zatrudnienie niani: Ustalono, że należy skontaktować się z nianią."), p.decisions)
+        assertFalse(p.body.contains("**"))
+        assertTrue(NoteBuilder.titleHeadings(p.body).isEmpty())
+    }
+
+    @Test
+    fun zwijaZapetleniaWSegmencie() {
+        assertEquals("Prawda. Tak jest.", TextTools.collapseRepeats("Prawda. Prawda. Prawda. Tak jest. Tak jest."))
+        val segs = listOf(Segment(0, 1000, "Okej. Okej. Dobrze."))
+        assertEquals("Okej. Dobrze.", TextTools.cleanSegments(segs).single().text)
+    }
+
+    @Test
+    fun polecenieZawieraPrzykladIZasady() {
+        val p = NoteBuilder.chunkPrompt("tekst", 0, 1, null)
+        assertTrue(p.contains("PRZYKŁAD"))
+        assertTrue(p.contains("Nie cytuj"))
+        assertTrue(p.contains("=== POCZĄTEK TRANSKRYPCJI ===\ntekst\n=== KONIEC TRANSKRYPCJI ==="))
+        val parsedExample = NoteBuilder.parsePart(p.substringAfter("Odpowiedź:\n").substringBefore("KONIEC PRZYKŁADU"))
+        assertEquals(2, parsedExample.tasks.size)
+        assertEquals(2, parsedExample.decisions.size)
+    }
 }

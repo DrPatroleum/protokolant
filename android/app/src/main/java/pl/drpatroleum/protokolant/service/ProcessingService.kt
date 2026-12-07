@@ -285,7 +285,7 @@ class ProcessingService : Service() {
         var title = meeting.title
         if (!meeting.titleFromUser) {
             updateProgress(id, 99, "Nadaję tytuł…")
-            val headings = parts.filterNotNull().flatMap { NoteBuilder.headings(it.body) }
+            val headings = parts.filterNotNull().flatMap { NoteBuilder.titleHeadings(it.body) }
             if (headings.isNotEmpty()) {
                 runCatching {
                     val first = parts.firstNotNullOfOrNull { it }?.body.orEmpty().take(600)
