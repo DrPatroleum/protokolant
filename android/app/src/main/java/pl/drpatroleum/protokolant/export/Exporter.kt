@@ -134,7 +134,7 @@ object Exporter {
             }
         }
         if (page == null) newPage()
-        doc.finishPage(page)
+        doc.finishPage(page!!)
         val out = ByteArrayOutputStream()
         doc.writeTo(out)
         doc.close()
