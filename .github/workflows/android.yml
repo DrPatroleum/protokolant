@@ -1,0 +1,58 @@
+name: Android APK (Protokolant)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "third_party/**"
+      - ".gitmodules"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Testy i build
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk Protokolant.apk
+          ls -la Protokolant.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: protokolant-apk
+          path: android/Protokolant.apk
+
+      - name: Publikacja w Releases
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: protokolant-latest
+          name: Protokolant na Androida (najnowsza wersja)
+          body: |
+            Nagrywanie spotkań, transkrypcja i notatka, w całości na telefonie, bez internetu.
+            Pobierz Protokolant.apk na telefonie i zainstaluj. Przy pierwszym uruchomieniu pobierz modele (ok. 6 GB).
+            Build nr ${{ github.run_number }} z commita ${{ github.sha }}.
+          files: android/Protokolant.apk
+          make_latest: true
