@@ -165,4 +165,12 @@ class TextLogicTest {
         assertEquals(2, parsedExample.tasks.size)
         assertEquals(2, parsedExample.decisions.size)
     }
+
+    @Test
+    fun formatujeCzasPracy() {
+        assertEquals("45 s", TextTools.formatWork(45_200))
+        assertEquals("3 min 10 s", TextTools.formatWork(190_000))
+        assertEquals("1 h 05 min", TextTools.formatWork(3_930_000))
+        assertEquals("1,6× czasu nagrania", TextTools.ratio(96_000, 60_000))
+    }
 }

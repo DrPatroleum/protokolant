@@ -177,6 +177,16 @@ class ProcessingService : Service() {
     }
 
     private fun transcribe(id: String) {
+        val t0 = SystemClock.elapsedRealtime()
+        try {
+            transcribeWork(id)
+        } finally {
+            val d = SystemClock.elapsedRealtime() - t0
+            store.update(id) { it.copy(transcribeWorkMs = it.transcribeWorkMs + d) }
+        }
+    }
+
+    private fun transcribeWork(id: String) {
         val file = store.audioFile(id)
         if (!file.exists()) throw IllegalStateException("Nie ma już nagrania dźwiękowego, więc nie da się zrobić transkrypcji.")
         Wav.fixHeader(file)
@@ -225,6 +235,16 @@ class ProcessingService : Service() {
     }
 
     private fun writeNote(id: String) {
+        val t0 = SystemClock.elapsedRealtime()
+        try {
+            writeNoteWork(id)
+        } finally {
+            val d = SystemClock.elapsedRealtime() - t0
+            store.update(id) { it.copy(noteWorkMs = it.noteWorkMs + d) }
+        }
+    }
+
+    private fun writeNoteWork(id: String) {
         val models = app.models
         store.update(id) { it.copy(status = MeetingStatus.WRITING, progress = 0, progressText = "Wczytuję model językowy…") }
         progress(id, "Notatka", "Wczytuję model językowy…", -1)

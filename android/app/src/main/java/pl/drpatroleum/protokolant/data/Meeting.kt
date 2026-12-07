@@ -33,6 +33,9 @@ data class Meeting(
     val whisperModel: String = "",
     val processingStartedAt: Long = 0,
     val processingFinishedAt: Long = 0,
+    /** Łączny czas pracy telefonu nad transkrypcją i nad notatką (także po wznowieniach). */
+    val transcribeWorkMs: Long = 0,
+    val noteWorkMs: Long = 0,
 ) {
     val isProcessing: Boolean
         get() = status == MeetingStatus.QUEUED || status == MeetingStatus.TRANSCRIBING || status == MeetingStatus.WRITING
@@ -55,6 +58,8 @@ data class Meeting(
         put("whisperModel", whisperModel)
         put("processingStartedAt", processingStartedAt)
         put("processingFinishedAt", processingFinishedAt)
+        put("transcribeWorkMs", transcribeWorkMs)
+        put("noteWorkMs", noteWorkMs)
     }
 
     companion object {
@@ -76,6 +81,8 @@ data class Meeting(
             whisperModel = o.optString("whisperModel", ""),
             processingStartedAt = o.optLong("processingStartedAt"),
             processingFinishedAt = o.optLong("processingFinishedAt"),
+            transcribeWorkMs = o.optLong("transcribeWorkMs"),
+            noteWorkMs = o.optLong("noteWorkMs"),
         )
     }
 }

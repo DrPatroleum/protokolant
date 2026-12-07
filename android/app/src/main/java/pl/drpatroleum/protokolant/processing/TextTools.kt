@@ -67,6 +67,26 @@ object TextTools {
         }
     }
 
+    /** Czas pracy z dokładnością do sekund: „45 s”, „3 min 10 s”, „1 h 05 min”. */
+    fun formatWork(ms: Long): String {
+        val total = (ms + 500) / 1000
+        val h = total / 3600
+        val m = (total % 3600) / 60
+        val s = total % 60
+        return when {
+            h > 0 -> "%d h %02d min".format(h, m)
+            m > 0 -> "%d min %d s".format(m, s)
+            else -> "$s s"
+        }
+    }
+
+    /** Ile razy dłużej niż nagranie, np. „1,6× czasu nagrania”. */
+    fun ratio(workMs: Long, recordingMs: Long): String? {
+        if (workMs <= 0 || recordingMs < 1000) return null
+        val r = workMs.toDouble() / recordingMs
+        return String.format(java.util.Locale("pl"), "%.1f× czasu nagrania", r)
+    }
+
     /**
      * Łączy segmenty w akapity z czasem początku: nowy akapit po przerwie > 2,5 s
      * albo gdy akapit przekroczy ~450 znaków (na granicy zdania).

@@ -74,6 +74,7 @@ import pl.drpatroleum.protokolant.ProtokolantApp
 import pl.drpatroleum.protokolant.data.MeetingStatus
 import pl.drpatroleum.protokolant.export.ExportFormat
 import pl.drpatroleum.protokolant.export.Exporter
+import pl.drpatroleum.protokolant.processing.TextTools
 import pl.drpatroleum.protokolant.service.ProcessingService
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -184,6 +185,7 @@ fun MeetingScreen(id: String, onBack: () -> Unit, onModels: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
+            WorkTimes(m)
             if (hasNote || hasTranscript) {
                 TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
                     Tab(selected = tab == 0, onClick = { if (!editing) tab = 0 }, text = { Text("Notatka") })
@@ -296,10 +298,10 @@ fun MeetingScreen(id: String, onBack: () -> Unit, onModels: () -> Unit) {
                         withContext(Dispatchers.IO) {
                             if (what == "note") {
                                 store.resetNote(id)
-                                store.update(id) { it.copy(noteParts = 0, noteTotal = 0, accepted = false) }
+                                store.update(id) { it.copy(noteParts = 0, noteTotal = 0, accepted = false, noteWorkMs = 0) }
                             } else {
                                 store.resetTranscription(id)
-                                store.update(id) { it.copy(transcribedMs = 0, noteParts = 0, noteTotal = 0, accepted = false) }
+                                store.update(id) { it.copy(transcribedMs = 0, noteParts = 0, noteTotal = 0, accepted = false, transcribeWorkMs = 0, noteWorkMs = 0) }
                             }
                         }
                         note = ""
@@ -339,6 +341,37 @@ private fun StatusCard(m: pl.drpatroleum.protokolant.data.Meeting, onResume: () 
             }
         }
     }
+}
+
+/** Ile telefon pracował nad transkrypcją i notatką (łącznie z wznowieniami). */
+@Composable
+private fun WorkTimes(m: pl.drpatroleum.protokolant.data.Meeting) {
+    if (m.transcribeWorkMs <= 0 && m.noteWorkMs <= 0) return
+    val model = when (m.whisperModel) {
+        "whisper-large" -> "Whisper large-v3"
+        "whisper-turbo" -> "Whisper large-v3-turbo"
+        else -> null
+    }
+    // Etap, który właśnie trwa, pokazujemy dopiero po jego zakończeniu.
+    val lines = buildList {
+        if (m.transcribeWorkMs > 0 && m.status != MeetingStatus.TRANSCRIBING) {
+            add(
+                "Transkrypcja: " + TextTools.formatWork(m.transcribeWorkMs) +
+                    (TextTools.ratio(m.transcribeWorkMs, m.durationMs)?.let { " ($it)" } ?: "") +
+                    (model?.let { ", $it" } ?: ""),
+            )
+        }
+        if (m.noteWorkMs > 0 && m.status != MeetingStatus.WRITING) {
+            add("Notatka: " + TextTools.formatWork(m.noteWorkMs) + ", Bielik 4.5B")
+        }
+    }
+    if (lines.isEmpty()) return
+    Text(
+        lines.joinToString("\n"),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
